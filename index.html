@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ふんわりペット手帳 Premium</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #fffaf0;
+            margin: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .animate-in { animation: enter 0.4s ease-out; }
+        @keyframes enter { 
+            from { opacity: 0; transform: translateY(8px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        ::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // アイコンを安全に描画するためのコンポーネント
+        // LucideのUMD版は lucide.createIcons または個別のSVGデータとしてアクセスするため、
+        // ここではSVGタグを生成するシンプルなラッパーを作成します。
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => {
+                // lucide.createIcons() を実行して <i> タグをアイコンに置換する
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [name]);
+
+            return (
+                <i 
+                    data-lucide={name.toLowerCase().replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()} 
+                    style={{ width: size, height: size }}
+                    className={className}
+                ></i>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('home');
+            const [coords, setCoords] = useState({ lat: 35.6812, lng: 139.7671 }); 
+            const [isLocating, setIsLocating] = useState(false);
+            const [locationLabel, setLocationLabel] = useState('現在地周辺');
+
+            const petProfile = {
+                name: "ぽちまる",
+                breed: "柴犬",
+                age: "3歳",
+                gender: "♂",
+                weight: "8.5",
+                mood: "ごきげん"
+            };
+
+            const handleGetLocation = () => {
+                if (!navigator.geolocation) {
+                    alert('お使いのブラウザは位置情報に対応していません。');
+                    return;
+                }
+                setIsLocating(true);
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        setCoords({
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        });
+                        setLocationLabel('取得した現在地');
+                        setIsLocating(false);
+                    },
+                    (error) => {
+                        setIsLocating(false);
+                        alert('位置情報の取得に失敗しました。HTTPS環境（GitHub Pagesなど）で試してください。');
+                    },
+                    { enableHighAccuracy: true }
+                );
+            };
+
+            const renderHome = () => (
+                <div className="space-y-8 animate-in">
+                    {/* プロフィール */}
+                    <section className="bg-white rounded-[2.5rem] shadow-2xl shadow-pink-200/50 overflow-hidden relative">
+                        <div className="bg-gradient-to-br from-pink-300 to-pink-200 p-8 text-white text-center">
+                            <div className="w-28 h-28 bg-white rounded-[2.5rem] mx-auto mb-4 border-4 border-pink-100 shadow-inner flex items-center justify-center text-6xl transform -rotate-3 transition">
+                                🐶
+                            </div>
+                            <h2 className="text-2xl font-bold tracking-tighter text-pink-600">{petProfile.name}</h2>
+                            <div className="inline-block bg-white/40 px-4 py-1 rounded-full text-xs mt-2 font-bold backdrop-blur-sm text-pink-700">
+                                {petProfile.breed} / {petProfile.age} {petProfile.gender}
+                            </div>
+                        </div>
+                        <div className="flex justify-around items-center p-6 bg-white">
+                            <div className="text-center">
+                                <p className="text-[10px] text-pink-300 font-black mb-1 uppercase">Weight</p>
+                                <p className="text-xl font-bold text-gray-700">{petProfile.weight} <span className="text-xs">kg</span></p>
+                            </div>
+                            <div className="w-px h-8 bg-pink-50"></div>
+                            <div className="text-center">
+                                <p className="text-[10px] text-pink-300 font-black mb-1 uppercase">Mood</p>
+                                <p className="text-xl font-bold text-gray-700">{petProfile.mood}</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* メニュー */}
+                    <section className="grid grid-cols-2 gap-5">
+                        {[
+                            { id: 'food', label: "ごはん", emoji: "🍖", color: "orange" },
+                            { id: 'medication', label: "おくすり", emoji: "💊", color: "blue" },
+                            { id: 'album', label: "アルバム", emoji: "📷", color: "green" },
+                            { id: 'hospital', label: "びょういん", emoji: "🏥", color: "purple" },
+                        ].map((item) => (
+                            <button 
+                                key={item.id} 
+                                onClick={() => item.id === 'hospital' ? setActiveTab('hospital') : null}
+                                className="bg-white rounded-[2.5rem] p-5 shadow-xl shadow-gray-100 border-b-4 border-gray-50 hover:-translate-y-1 transition active:scale-95 flex flex-col items-center"
+                            >
+                                <div className={`w-14 h-14 bg-${item.color}-50 rounded-3xl flex items-center justify-center text-3xl mb-3 shadow-inner`}>{item.emoji}</div>
+                                <span className="text-sm font-bold text-gray-600">{item.label}</span>
+                            </button>
+                        ))}
+                    </section>
+                </div>
+            );
+
+            const renderHospital = () => (
+                <div className="space-y-6 animate-in pb-20">
+                    <div className="flex items-center gap-2">
+                        <button onClick={() => setActiveTab('home')} className="bg-white p-2 rounded-full shadow-sm text-purple-400 font-bold">
+                            <Icon name="ChevronLeft" size={20} />
+                        </button>
+                        <h3 className="text-xl font-bold text-gray-700">🏥 びょういん検索</h3>
+                    </div>
+
+                    <section className="bg-white rounded-[2.5rem] p-4 shadow-xl shadow-purple-50 overflow-hidden border border-purple-100">
+                        <div className="flex items-center justify-between mb-4 px-2">
+                            <div className="flex items-center gap-2">
+                                <Icon name="MapPin" size={18} className="text-purple-400" />
+                                <span className="text-sm font-bold text-gray-600 truncate max-w-[150px]">{locationLabel}</span>
+                            </div>
+                            <button 
+                                onClick={handleGetLocation}
+                                disabled={isLocating}
+                                className="text-[10px] bg-purple-500 text-white px-4 py-1.5 rounded-full font-bold flex items-center gap-1 active:scale-95 transition disabled:opacity-50"
+                            >
+                                {isLocating ? <Icon name="Loader2" size={12} className="animate-spin" /> : <Icon name="Navigation" size={12} />}
+                                現在地を取得
+                            </button>
+                        </div>
+
+                        <div className="w-full h-80 bg-gray-100 rounded-[2rem] overflow-hidden shadow-inner relative border border-gray-50">
+                            <iframe 
+                                width="100%" 
+                                height="100%" 
+                                frameBorder="0" 
+                                style={{ border: 0 }}
+                                src={`https://www.google.com/maps/embed/v1/search?key=&q=動物病院&center=${coords.lat},${coords.lng}&zoom=14`}
+                                allowFullScreen
+                                title="Google Maps"
+                            ></iframe>
+                            
+                            {isLocating && (
+                                <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-10">
+                                    <div className="flex flex-col items-center gap-2">
+                                        <Icon name="Loader2" size={32} className="animate-spin text-purple-500" />
+                                        <p className="text-xs font-bold text-purple-600">位置情報を確認中...</p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="mt-4 px-2 grid grid-cols-2 gap-2">
+                            <button 
+                                onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=動物病院&center=${coords.lat},${coords.lng}`, '_blank')}
+                                className="bg-purple-50 text-purple-600 py-3 rounded-2xl text-[10px] font-bold flex items-center justify-center gap-2 border border-purple-100"
+                            >
+                                <Icon name="MapPin" size={14} /> マップで開く
+                            </button>
+                            <button 
+                                onClick={() => window.open(`tel:119`)}
+                                className="bg-red-50 text-red-500 py-3 rounded-2xl text-[10px] font-bold flex items-center justify-center gap-2 border border-red-100"
+                            >
+                                <Icon name="Phone" size={14} /> 夜間救急
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen pb-32 relative">
+                    {/* 背景 */}
+                    <div className="fixed inset-0 pointer-events-none opacity-20" style={{ backgroundImage: 'radial-gradient(#ffd1dc 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
+                    
+                    <header className="bg-white/60 backdrop-blur-lg sticky top-0 z-20 p-5 border-b-4 border-pink-50 flex justify-between items-center">
+                        <div className="flex items-center gap-3">
+                            <div className="bg-pink-400 p-2 rounded-2xl rotate-12 shadow-md">
+                                <Icon name="Heart" className="text-white fill-current" />
+                            </div>
+                            <h1 className="text-xl font-bold text-pink-500 leading-none tracking-tighter">ふんわり手帳</h1>
+                        </div>
+                        <button className="bg-gradient-to-br from-pink-300 to-pink-400 text-white w-10 h-10 rounded-2xl shadow-lg flex items-center justify-center">
+                            <Icon name="Plus" size={24} />
+                        </button>
+                    </header>
+
+                    <main className="max-w-md mx-auto p-5 relative z-10">
+                        {activeTab === 'home' ? renderHome() : renderHospital()}
+                    </main>
+
+                    {/* ナビ */}
+                    <div className="fixed bottom-6 left-6 right-6 z-30 max-w-md mx-auto">
+                        <nav className="bg-white/90 backdrop-blur-xl border-4 border-white shadow-2xl rounded-[3rem] p-3 flex justify-around items-end">
+                            <NavItem active={activeTab === 'home'} onClick={() => setActiveTab('home')} icon="Home" label="ホーム" />
+                            <NavItem active={false} icon="Calendar" label="よてい" />
+                            <div className="relative -mt-16 -mb-4">
+                                <button onClick={() => setActiveTab('home')} className="bg-gradient-to-tr from-pink-400 to-rose-400 w-16 h-16 rounded-[2rem] flex items-center justify-center shadow-xl border-4 border-white text-white text-3xl transform active:scale-110 transition">
+                                    🐾
+                                </button>
+                            </div>
+                            <NavItem active={false} icon="BarChart3" label="グラフ" />
+                            <NavItem active={false} icon="Settings" label="せってい" />
+                        </nav>
+                    </div>
+                </div>
+            );
+        };
+
+        const NavItem = ({ active, onClick, icon, label }) => (
+            <button onClick={onClick} className={`flex flex-col items-center transition-all duration-300 ${active ? 'scale-110' : 'opacity-40'}`}>
+                <div className={`p-2 rounded-2xl ${active ? 'bg-pink-50 text-pink-500' : ''}`}>
+                    <Icon name={icon} size={20} className={active ? 'text-pink-500' : 'text-gray-500'} />
+                </div>
+                <span className={`text-[9px] font-black mt-1 ${active ? 'text-pink-500' : 'text-gray-500'}`}>{label}</span>
+            </button>
+        );
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
